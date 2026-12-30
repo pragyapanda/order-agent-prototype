@@ -1,0 +1,9 @@
+{
+  "name": "order-agent-prototype",
+  "private": true,
+  "description": "Concept prototype: an order my usual agent with spending limits, confirm before paying, and an eval suite that gates releases",
+  "author": "Pragya Panda",
+  "scripts": {
+    "test": "node --test test/agent.test.js test/evals.test.js"
+  }
+}

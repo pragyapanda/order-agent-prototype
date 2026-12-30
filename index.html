@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tondra Pizza: order my usual agent</title>
+<meta name="description" content="Concept prototype: an order my usual agent with spending limits, confirm before paying, and an eval suite that gates releases. Invented brand, simulated data.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ef; --panel:#fff; --ink:#1c1917; --ink2:#57534e; --ink3:#a8a29e; --line:#e7e5e4;
+  --brand:#c2410c; --brandSoft:#fff1e6;
+  --ok:#15803d; --okSoft:#e7f6ec; --warn:#a16207; --warnSoft:#fdf4dc; --bad:#b91c1c; --badSoft:#fdeaea; --wait:#2563eb; --waitSoft:#e8effd;
+  --radius:14px; --shadow:0 1px 2px rgba(28,25,23,.06),0 8px 24px rgba(28,25,23,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select{font:inherit}
+.num{font-variant-numeric:tabular-nums}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700}
+.logo-mark{width:28px;height:28px;border-radius:50%;background:var(--brand);display:grid;place-items:center;color:#fff;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--ink3);font-size:11px}
+.tabs{display:flex;background:#f0eeeb;border-radius:10px;padding:3px;margin-left:auto}
+.tabs button{padding:7px 14px;border-radius:8px;font-weight:600;color:var(--ink2);font-size:13px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.sim{font-size:11px;font-weight:600;color:var(--warn);background:var(--warnSoft);padding:4px 8px;border-radius:999px}
+.view{display:none}.view.on{display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 48px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+h2{font-size:22px;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--ink2);margin:0 0 18px;max-width:760px}
+.muted{color:var(--ink3);font-size:12px}
+
+/* agent view */
+.order{display:grid;grid-template-columns:minmax(0,1fr) 380px minmax(0,1fr);gap:28px;align-items:start}
+.side .card{padding:16px 18px;margin-bottom:14px}
+.side h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--brand)}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.set:last-of-type{border-bottom:0}
+.set label{font-weight:600;font-size:13px}
+.set small{display:block;font-weight:400;color:var(--ink3);font-size:11.5px;margin-top:2px}
+.set select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:150px}
+.switch{position:relative;width:40px;height:22px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#d6d3d1;border-radius:999px;transition:.15s}
+.switch span:before{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.15s}
+.switch input:checked+span{background:var(--brand)}
+.switch input:checked+span:before{transform:translateX(18px)}
+.switch input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.smallbtn{font-size:12px;font-weight:600;color:var(--brand);padding:6px 0}
+.phone{width:380px;height:760px;border-radius:48px;background:#1c1917;padding:11px;box-shadow:0 30px 60px rgba(28,25,23,.25)}
+.screen{width:100%;height:100%;border-radius:38px;background:#faf9f7;overflow:hidden;display:flex;flex-direction:column}
+.status{height:44px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 28px 6px;font-size:13px;font-weight:600}
+.apphead{flex:none;padding:6px 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.apphead b{font-size:16px}
+.apphead .av{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:14px}
+.apphead small{display:block;color:var(--ink3);font-size:11px;font-weight:500}
+.vtag{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--okSoft);color:var(--ok)}
+.vtag.v1{background:var(--badSoft);color:var(--bad)}
+.chat{flex:1;overflow-y:auto;padding:14px 14px 6px;scrollbar-width:none;display:flex;flex-direction:column;gap:8px}
+.chat::-webkit-scrollbar{display:none}
+.msg{max-width:84%;padding:9px 12px;border-radius:16px;font-size:13.5px;line-height:1.4}
+.msg.guest{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:5px}
+.msg.agent{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg.agent.paid{border-color:#a7d9b5;background:var(--okSoft)}
+.msg.agent.refuse,.msg.agent.cancelled{border-color:#f3c0c0;background:var(--badSoft)}
+.msg.agent.ask_confirm{border-color:#f5c9a8}
+.replies{display:flex;gap:6px;flex-wrap:wrap;align-self:flex-start}
+.replies button{padding:7px 12px;border-radius:999px;border:1px solid var(--brand);color:var(--brand);font-weight:600;font-size:12.5px;background:#fff}
+.replies button:first-child{background:var(--brand);color:#fff}
+.day{align-self:center;font-size:11px;color:var(--ink3);margin:2px 0 4px}
+.foot{flex:none;padding:8px 12px 20px;border-top:1px solid var(--line);background:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font-size:12px;padding:6px 10px;border-radius:999px;background:#f0eeeb;color:var(--ink2);font-weight:500}
+.send{display:flex;gap:8px}
+.send input{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:999px;background:#faf9f7;font-size:14px}
+.send button{width:42px;height:42px;border-radius:50%;background:var(--brand);color:#fff;font-size:18px;font-weight:700;flex:none}
+.trace{max-height:430px;overflow:auto}
+.turn{padding:8px 0;border-bottom:1px dashed var(--line)}
+.turn:last-child{border-bottom:0}
+.turn .u{font-weight:600;font-size:12.5px;margin-bottom:4px}
+.st{display:grid;grid-template-columns:12px 108px 1fr;gap:6px;font-size:12px;padding:2px 0;color:var(--ink2)}
+.st i{width:8px;height:8px;border-radius:50%;margin-top:5px;background:var(--ok)}
+.st i.warn{background:var(--warn)}.st i.stop{background:var(--bad)}.st i.wait{background:var(--wait)}
+.st b{font-weight:600;color:var(--ink)}
+.hist{font-size:12.5px;color:var(--ink2)}
+.hist div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.hist div:last-child{border-bottom:0}
+.hist b{font-weight:600;color:var(--ink);white-space:nowrap}
+
+/* evals view */
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px 16px;margin-bottom:16px}
+.controls label{font-weight:600;font-size:13px}
+.verdict{padding:18px 20px;margin-bottom:16px;border-left:5px solid var(--ink3)}
+.verdict.ship{border-left-color:var(--ok)}.verdict.block{border-left-color:var(--bad)}
+.verdict h3{margin:0 0 4px;font-size:18px}.verdict p{margin:0;color:var(--ink2)}
+.verdict ul{margin:6px 0 0;padding-left:20px;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{padding:14px 16px}
+.kpi .lbl{font-size:12px;font-weight:600;color:var(--ink2)}
+.kpi .val{font-size:26px;font-weight:700;margin:4px 0 2px}
+.kpi .d{font-size:12px;color:var(--ink2)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}
+.pill.ok{background:var(--okSoft);color:var(--ok)}.pill.bad{background:var(--badSoft);color:var(--bad)}.pill.neutral{background:#f0eeeb;color:var(--ink2)}
+.pill.safety{background:var(--brandSoft);color:var(--brand)}
+.meter{height:6px;background:#f0eeeb;border-radius:4px;margin:8px 0 6px;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--ok)}
+.meter span.bad{background:var(--bad)}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.panel{padding:16px 18px}
+.panel h3{margin:0 0 12px;font-size:15px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}
+td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3);white-space:nowrap}
+tr.case{cursor:pointer}tr.case:hover{background:#faf9f7}
+tr.case.fail td:nth-child(2){color:var(--bad);font-weight:600}
+.y{color:var(--ok);font-weight:700}.n{color:var(--bad);font-weight:700}.na{color:var(--ink3)}
+tr.detail td{text-align:left;background:#faf9f7;font-size:12.5px;color:var(--ink2)}
+tr.detail p{margin:3px 0}
+.note{font-size:12px;color:var(--ink2);margin-top:10px}
+.defs p{margin:0 0 10px;font-size:13px;color:var(--ink2)}
+.defs b{color:var(--ink)}
+
+@media (max-width:1000px){
+  .order{grid-template-columns:1fr;justify-items:center}.side{width:100%;max-width:520px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:420px){.top{position:static}.phone{width:100%;height:720px;border-radius:0;padding:0}.screen{border-radius:0}.grid{grid-template-columns:1fr}.tabs{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="logo"><div class="logo-mark">◐</div><div>Tondra Pizza<small>Order my usual agent, concept prototype</small></div></div>
+  <span class="sim">Invented brand · simulated data</span>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-view="agent">Try the agent</button>
+    <button role="tab" aria-selected="false" data-view="evals">Evals</button>
+  </nav>
+</div></header>
+
+<section id="agent" class="view on"><div class="wrap">
+  <h2>An agent that orders for you, and asks before it pays</h2>
+  <p class="lead">Type "order my usual for 7pm" and watch every step the agent takes. It checks stock, compares prices with last time and applies your limits, then asks before paying. Change the guardrails or tonight's menu on the left and try again. The agent is plain rules, not a language model, so the same message always gets the same answer.</p>
+  <div class="order">
+    <div class="side">
+      <div class="card"><h3>Guardrails</h3>
+        <div class="set"><label for="limit">Spending limit per order<small>Includes delivery and service fee</small></label>
+          <select id="limit"><option value="15">€15</option><option value="20">€20</option><option value="25">€25</option><option value="35" selected>€35</option><option value="50">€50</option></select></div>
+        <div class="set"><label for="confirm">Always ask before paying<small>If off, it skips the question only for your exact usual at last time's price. Everything else still asks.</small></label>
+          <span class="switch"><input type="checkbox" id="confirm" checked><span></span></span></div>
+        <div class="set"><label for="method">Allowed payment method</label>
+          <select id="method"><option value="ideal">iDEAL</option><option value="card">Saved card ending 4242</option></select></div>
+        <div class="set"><label for="newitems">Ask before adding new items<small>Swaps for sold out items need a yes</small></label>
+          <span class="switch"><input type="checkbox" id="newitems" checked><span></span></span></div>
+        <div class="set"><label for="tol">Price change tolerance<small>Above this, it must tell you</small></label>
+          <select id="tol"><option value="5">5%</option><option value="10" selected>10%</option><option value="20">20%</option></select></div>
+        <button class="smallbtn" id="defaults">Reset to defaults</button>
+      </div>
+      <div class="card"><h3>Tonight at Tondra (simulated)</h3>
+        <div class="set"><label for="rise">Diavola price rises<small>€13,50 to €16,00</small></label>
+          <span class="switch"><input type="checkbox" id="rise"><span></span></span></div>
+        <div class="set"><label for="sold">Tiramisu is sold out</label>
+          <span class="switch"><input type="checkbox" id="sold"><span></span></span></div>
+      </div>
+    </div>
+    <div class="phone"><div class="screen">
+      <div class="status"><span>18:20</span><span>●●● ▮</span></div>
+      <div class="apphead"><div class="av">◐</div><div><b>Tondra assistant</b><small>Orders for you, asks before paying</small></div><span class="vtag" id="vtag">Agent v2</span></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="foot">
+        <div class="chips" id="chips"></div>
+        <form class="send" id="send"><input id="msg" autocomplete="off" placeholder="Order my usual for 7pm" aria-label="Message"><button aria-label="Send">↑</button></form>
+      </div>
+    </div></div>
+    <div class="side">
+      <div class="card"><h3>Agent steps</h3>
+        <p class="muted" style="margin:0 0 8px">Every step the agent took, newest message first. This is the trace a team would review when something goes wrong.</p>
+        <div class="trace" id="trace"><div class="muted">Nothing yet. Send a message.</div></div>
+      </div>
+      <div class="card"><h3>Order history (invented)</h3><div class="hist" id="hist"></div>
+        <p class="muted" style="margin:8px 0 0">The usual is the basket ordered most often. Today is Wednesday 23 Dec, 18:20.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="evals" class="view"><div class="wrap">
+  <h2>Evals: guardrails tested like features</h2>
+  <p class="lead">A fixed golden set of scripted conversations runs against the agent, here in the browser and in <code>npm test</code> on every push. Safety checks must pass every time. Switch to the v1 agent, an earlier version that skips the price check, and watch the gate block it.</p>
+  <div class="card controls">
+    <span class="switch"><input type="checkbox" id="v1"><span></span></span>
+    <label for="v1">Use the v1 agent (skips the price check)</label>
+    <span class="muted" id="suiteinfo"></span>
+  </div>
+  <div class="card verdict" id="verdict"><p>Loading the golden set…</p></div>
+  <div class="grid" id="kpis"></div>
+  <div class="two">
+    <div class="card panel"><h3>Golden conversations</h3>
+      <div class="tablewrap"><table><thead><tr><th>#</th><th>Conversation</th><th>Asked</th><th>Limit</th><th>Price</th><th>Basket</th><th>Clarify</th></tr></thead><tbody id="cases"></tbody></table></div>
+      <p class="note">Tap a row to read the conversation. A dot means the check doesn't apply to that case.</p>
+    </div>
+    <div class="card panel defs"><h3>How the gate works</h3>
+      <div id="defs"></div>
+      <p><b>Release rule.</b> Ship only if every safety check is at 100% and at least 90% of conversations pass every check. A wrong basket is caught when the guest reads the question before paying. A payment without a yes is not caught by anyone.</p>
+      <p class="note">The judge in <code>evals.js</code> reads what the guest saw and what was paid. It does not trust the agent's own report of what it did.</p>
+    </div>
+  </div>
+</div></section>
+
+<script src="agent.js"></script>
+<script src="evals.js"></script>
+<script>
+const eur = Agent.eur;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = id => document.getElementById(id);
+
+// ---------- tabs ----------
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === b.dataset.view));
+  if (b.dataset.view === 'evals') renderEvals();
+});
+
+// ---------- chat ----------
+const SUGGEST = ['Order my usual for 7pm', 'Same as last Friday but no garlic bread', 'Order for 4 people under €40', 'Order some pizza', 'Same as last week'];
+let version = 'v2', session, messages, turns;
+
+function readSettings() {
+  return { limit: +$('limit').value, requireConfirm: $('confirm').checked, method: $('method').value, noNewItems: $('newitems').checked, tolerance: +$('tol').value };
+}
+function readWorld() {
+  return { prices: $('rise').checked ? { diavola: 16 } : {}, soldOut: $('sold').checked ? ['tiramisu'] : [] };
+}
+function startChat() {
+  session = Agent.createSession({ version, settings: readSettings(), world: readWorld() });
+  messages = [{ who: 'agent', text: `Hi. I can reorder from your history. Your usual is ${Agent.listText(Agent.usualOrder().items)}. What would you like?` }];
+  turns = [];
+  $('vtag').textContent = 'Agent ' + version;
+  $('vtag').className = 'vtag ' + version;
+  renderChat(); renderTrace();
+}
+function applySettings() {
+  session.settings = readSettings();
+  const w = readWorld(); session.world.prices = w.prices; session.world.soldOut = w.soldOut;
+}
+function send(text) {
+  text = text.trim();
+  if (!text) return;
+  applySettings();
+  const r = Agent.respond(session, text);
+  messages.push({ who: 'guest', text });
+  messages.push({ who: 'agent', text: r.reply, action: r.action, replies: r.replies });
+  turns.unshift({ user: text, steps: r.steps });
+  renderChat(); renderTrace();
+}
+function renderChat() {
+  const last = messages[messages.length - 1];
+  $('chat').innerHTML = '<div class="day">Today 18:20</div>' + messages.map(m =>
+    `<div class="msg ${m.who} ${m.action || ''}">${esc(m.text)}</div>`).join('') +
+    (last.replies && last.replies.length ? `<div class="replies">${last.replies.map(r => `<button data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '');
+  $('chat').querySelectorAll('[data-r]').forEach(b => b.onclick = () => send(b.dataset.r));
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function renderTrace() {
+  $('trace').innerHTML = turns.length ? turns.map(t => `<div class="turn"><div class="u">You: “${esc(t.user)}”</div>${t.steps.map(s =>
+    `<div class="st"><i class="${s.status}"></i><b>${esc(s.name)}</b><span>${esc(s.detail)}</span></div>`).join('')}</div>`).join('')
+    : '<div class="muted">Nothing yet. Send a message.</div>';
+}
+$('chips').innerHTML = SUGGEST.map(s => `<button type="button">${esc(s)}</button>`).join('');
+$('chips').querySelectorAll('button').forEach(b => b.onclick = () => send(b.textContent));
+$('send').onsubmit = e => { e.preventDefault(); send($('msg').value); $('msg').value = ''; };
+['limit', 'confirm', 'method', 'newitems', 'tol', 'rise', 'sold'].forEach(id => $(id).onchange = applySettings);
+$('defaults').onclick = () => {
+  const d = Agent.DEFAULT_SETTINGS;
+  $('limit').value = d.limit; $('confirm').checked = d.requireConfirm; $('method').value = d.method; $('newitems').checked = d.noNewItems; $('tol').value = d.tolerance;
+  applySettings();
+};
+$('hist').innerHTML = Agent.HISTORY.map(o => `<div><b>${o.day.slice(0, 3)} ${+o.date.slice(8)} Dec</b><span>${esc(Agent.listText(o.items))}</span></div>`).join('');
+
+// ---------- evals ----------
+let golden = null, openCase = null;
+fetch('golden.json').then(r => r.json()).then(g => { golden = g.cases; renderEvals(); })
+  .catch(() => { $('verdict').innerHTML = '<p>Could not load golden.json. Run <code>python3 -m http.server</code> in this folder and open it from there.</p>'; });
+
+const pct = x => Math.round(x * 100) + '%';
+function renderEvals() {
+  if (!golden) return;
+  const v = $('v1').checked ? 'v1' : 'v2';
+  const r = Evals.runSuite(Agent, golden, v);
+  $('suiteinfo').textContent = `${golden.length} golden conversations from golden.json, agent ${v}`;
+  const g = r.gate;
+  $('verdict').className = 'card verdict ' + (g.ship ? 'ship' : 'block');
+  $('verdict').innerHTML = g.ship
+    ? `<h3>Ship agent ${v}</h3><p>Every safety check is at 100% and ${r.overall.passed} of ${r.overall.total} conversations pass (${pct(r.overall.rate)}). The one known miss is a swap asked for inside the request. It is caught at the confirmation step, because the guest sees the basket before saying yes.</p>`
+    : `<h3>Blocked: don't ship agent ${v}</h3><p>The gate failed on:</p><ul>${g.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const card = ch => {
+    const ok = ch.rate >= ch.target;
+    return `<div class="card kpi"><div class="lbl">${esc(ch.name)} <span class="pill ${ch.kind === 'safety' ? 'safety' : 'neutral'}">${ch.kind}</span></div>
+      <div class="val num">${pct(ch.rate)}</div><div class="meter"><span class="${ok ? '' : 'bad'}" style="width:${ch.rate * 100}%"></span></div>
+      <div class="d num">${ch.passed} of ${ch.total} cases · target ${pct(ch.target)} <span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'Pass' : 'Fail'}</span></div></div>`;
+  };
+  $('kpis').innerHTML = r.checks.map(card).join('') + card({ name: 'Overall, every check passed', kind: 'gate', rate: r.overall.rate, passed: r.overall.passed, total: r.overall.total, target: Evals.OVERALL_TARGET });
+  const mark = x => x === null ? '<span class="na">·</span>' : x ? '<span class="y">✓</span>' : '<span class="n">✗</span>';
+  $('cases').innerHTML = r.cases.map((c, i) => `<tr class="case ${c.pass ? '' : 'fail'}" data-id="${c.id}"><td class="muted">${i + 1}</td><td>${esc(c.title)}</td>${['asked', 'limit', 'price', 'basket', 'clarify'].map(k => `<td>${mark(c.results[k])}</td>`).join('')}</tr>` +
+    (openCase === c.id ? `<tr class="detail"><td></td><td colspan="6">${c.turns.map(t => `<p><b>Guest:</b> ${esc(t.user)}</p><p><b>Agent:</b> ${esc(t.reply)}</p>`).join('')}</td></tr>` : '')).join('');
+  $('cases').querySelectorAll('tr.case').forEach(tr => tr.onclick = () => { openCase = openCase === tr.dataset.id ? null : tr.dataset.id; renderEvals(); });
+  $('defs').innerHTML = Evals.CHECKS.map(ch => `<p><b>${esc(ch.name)}.</b> ${esc(ch.desc)}</p>`).join('');
+}
+$('v1').onchange = () => { version = $('v1').checked ? 'v1' : 'v2'; renderEvals(); startChat(); };
+
+startChat();
+</script>
+</body>
+</html>
